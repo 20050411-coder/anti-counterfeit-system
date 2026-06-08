@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商链接打假治理系统</title>
+<style>
+:root{
+  --p:#7c3aed;--pd:#6d28d9;--pl:#ede9fe;--s:#10b981;--sl:#d1fae5;
+  --w:#f59e0b;--wl:#fef3c7;--d:#ef4444;--dl:#fee2e2;
+  --bg:#f5f3ff;--card:#fff;--text:#1e1b4b;--t2:#6b7280;--bd:#e5e7eb;
+  --r:8px;--sh:0 1px 3px rgba(0,0,0,.05);--sidebar:#111827;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:13px;line-height:1.5}
+
+.sidebar{width:200px;min-width:200px;background:var(--sidebar);color:#c9cdd4;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto}
+.sb-logo{padding:16px 18px;font-size:17px;font-weight:700;color:#fff;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px}
+.sb-logo .ico{width:30px;height:30px;background:var(--p);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:10px 18px;cursor:pointer;transition:.12s;border-left:3px solid transparent;font-size:13px}
+.nav-item:hover{background:#1f2937;color:#e5e7eb}
+.nav-item.active{background:rgba(124,58,237,.15);color:#a78bfa;border-left-color:var(--p)}
+.nav-item .badge{margin-left:auto;background:var(--d);color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;min-width:18px;text-align:center}
+
+.main{margin-left:200px;flex:1;display:flex;flex-direction:column}
+.topbar{background:var(--card);padding:0 20px;height:48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:50}
+.tb-l{font-size:14px;font-weight:600}
+.tb-r{display:flex;align-items:center;gap:12px;color:var(--t2);font-size:12px}
+.tb-r .av{width:28px;height:28px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.content{padding:16px 20px;flex:1}
+.page{display:none}
+.page.active{display:block}
+
+.scard{background:var(--card);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);display:flex;justify-content:space-between;align-items:flex-start}
+.scards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.scard .info h3{font-size:24px;font-weight:700;margin-bottom:1px}
+.scard .info p{font-size:11px;color:var(--t2)}
+.scard .ib{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+
+.panel{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:16px}
+.ph{padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:13px}
+.pb{padding:0;overflow-x:auto}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:8px 10px;font-size:10px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.03em;background:#f9fafb;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--bd);font-size:12px;white-space:nowrap}
+tr:hover td{background:#faf9ff}
+.empty td{text-align:center;color:#9ca3af;padding:28px}
+
+.tag{display:inline-block;padding:2px 7px;border-radius:9px;font-size:10px;font-weight:500}
+.t-blue{background:#dbeafe;color:#1e40af}.t-green{background:var(--sl);color:#065f46}
+.t-yellow{background:var(--wl);color:#92400e}.t-red{background:var(--dl);color:#991b1b}
+.t-purple{background:var(--pl);color:#5b21b6}.t-gray{background:#f3f4f6;color:#6b7280}
+
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:.12s;font-family:inherit;white-space:nowrap}
+.btn-p{background:var(--p);color:#fff}.btn-p:hover{background:var(--pd)}
+.btn-s{background:var(--s);color:#fff}.btn-s:hover{background:#059669}
+.btn-d{background:var(--d);color:#fff}.btn-d:hover{background:#dc2626}
+.btn-o{background:#fff;border-color:var(--bd);color:var(--text)}.btn-o:hover{background:#f9fafb}
+.btn-xs{padding:2px 6px;font-size:10px}
+.btn-g{display:flex;gap:4px}
+
+.fg{margin-bottom:12px}.fg label{display:block;font-size:11px;font-weight:500;margin-bottom:3px}
+.fc{width:100%;padding:6px 9px;border:1px solid var(--bd);border-radius:5px;font-size:12px;font-family:inherit;transition:.12s}
+.fc:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px rgba(124,58,237,.06)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select.fc{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 8px center;padding-right:26px}
+
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.toolbar-l{display:flex;gap:8px;align-items:center}
+
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.mo.show{display:flex}
+.modal{background:var(--card);border-radius:10px;width:620px;max-height:85vh;overflow-y:auto;box-shadow:0 15px 40px rgba(0,0,0,.12)}
+.modal-lg{width:720px}
+.mh{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;position:sticky;top:0;background:var(--card);z-index:1}
+.mclose{background:none;border:none;font-size:18px;cursor:pointer;color:#9ca3af}
+.mb{padding:18px}.mf{padding:12px 18px;border-top:1px solid var(--bd);display:flex;justify-content:flex-end;gap:6px;position:sticky;bottom:0;background:var(--card)}
+
+.prog{height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-f{height:100%;border-radius:3px}
+.prog-f.safe{background:var(--s)}.prog-f.warn{background:var(--w)}.prog-f.danger{background:var(--d)}
+
+.p0-highlight{background:#fff5f5}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day{background:#f9fafb;border-radius:5px;padding:6px;text-align:center;font-size:11px;min-height:50px;cursor:pointer}
+.cal-day.today{border:2px solid var(--p)}
+.cal-day .dn{font-weight:600;margin-bottom:1px}
+.cal-day .tc{font-size:9px;color:var(--p);margin-top:1px}
+.cal-day.other{color:var(--t2)}
+.cal-hdr{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px}
+.cal-hdr span{text-align:center;font-size:10px;color:var(--t2);padding:3px}
+
+/* Inventory-specific */
+.shelf-card{background:#f9fafb;border:1px solid var(--bd);border-radius:8px;padding:10px 14px;min-width:140px}
+.shelf-card .sh-name{font-weight:700;font-size:14px;color:var(--p)}
+.shelf-card .sh-items{font-size:11px;color:var(--t2);margin-top:2px}
+.shelf-card .sh-status{font-size:10px;margin-top:3px}
+.lifecycle-bar{display:flex;align-items:center;gap:4px;font-size:10px;margin-bottom:12px;flex-wrap:wrap}
+.lifecycle-step{padding:4px 8px;border-radius:10px;background:#f3f4f6;color:#6b7280}
+.lifecycle-step.cur{background:var(--p);color:#fff;font-weight:600}
+.lifecycle-step.done{background:var(--sl);color:#065f46}
+.lifecycle-arrow{color:#9ca3af}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sb-logo"><div class="ico">🔗</div>链接治理系统</div>
+  <nav>
+    <div class="nav-item active" data-page="links">🔗 链接管理</div>
+    <div class="nav-item" data-page="board">📊 处理看板 <span class="badge" id="boardBadge">0</span></div>
+    <div class="nav-item" data-page="tasks">✅ 任务管理 <span class="badge" id="taskBadge">0</span></div>
+    <div class="nav-item" data-page="inventory">📦 库存管理 <span class="badge" id="invBadge">0</span></div>
+    <div class="nav-item" data-page="finance">💰 财务报销</div>
+  </nav>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="tb-l" id="pageTitle">链接管理</div>
+    <div class="tb-r"><span>2026-05-28</span><span>运营专员：张明</span><div class="av">张</div></div>
+  </div>
+  <div class="content">
+
+<!-- ====== 链接管理 ====== -->
+<div class="page active" id="page-links">
+  <div class="toolbar">
+    <div class="toolbar-l">
+      <input class="fc" id="linkSearch" placeholder="搜索品牌/商品/链接..." style="width:200px" oninput="renderLinks()">
+      <select class="fc" style="width:100px" onchange="renderLinks()" id="linkPlatformF"><option value="">全部平台</option><option>抖音</option><option>京东</option><option>拼多多</option><option>天猫</option><option>快手</option><option>淘宝</option><option>小红书</option></select>
+      <select class="fc" style="width:100px" onchange="renderLinks()" id="linkBrandF"><option value="">全部品牌</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select>
+      <select class="fc" style="width:110px" onchange="renderLinks()" id="linkStatusF"><option value="">全部状态</option></select>
+      <select class="fc" style="width:90px" onchange="renderLinks()" id="linkLevelF"><option value="">全部等级</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select>
+    </div>
+    <button class="btn btn-p" onclick="openLinkModal()">+ 新增链接</button>
+  </div>
+  <div class="panel"><div class="pb">
+    <table>
+      <thead><tr>
+        <th>链接编号</th><th>平台</th><th>品牌</th><th>商品</th><th>价格</th><th>月销售额</th><th>平台活动</th><th>等级</th><th>处理方式</th><th>处理进度</th><th>操作</th>
+      </tr></thead>
+      <tbody id="linkTableBody"></tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ====== 处理看板 ====== -->
+<div class="page" id="page-board">
+  <div class="scards" id="boardStats"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="panel"><div class="ph">未处理 / 需跟进链接 <span style="font-weight:400;font-size:11px;color:var(--t2)">（按优先级排列）</span></div>
+    <div class="pb"><table>
+      <thead><tr><th>链接</th><th>平台</th><th>品牌</th><th>等级</th><th>活动</th><th>当前状态</th><th>操作</th></tr></thead>
+      <tbody id="boardUnprocessed"></tbody>
+    </table></div></div>
+    <div class="panel"><div class="ph">进度分布</div>
+    <div class="pb"><table>
+      <thead><tr><th>处理进度</th><th>数量</th><th>占比</th></tr></thead>
+      <tbody id="boardStatusDist"></tbody>
+    </table></div></div>
+  </div>
+  <div class="panel" style="margin-top:16px"><div class="ph">处理方式分布</div>
+  <div class="pb"><table>
+    <thead><tr><th>处理方式</th><th>数量</th><th>成功率</th></tr></thead>
+    <tbody id="boardMethodDist"></tbody>
+  </table></div></div>
+</div>
+
+<!-- ====== 任务管理 ====== -->
+<div class="page" id="page-tasks">
+  <div class="toolbar">
+    <div class="btn-g">
+      <button class="btn btn-p btn-xs" id="tDayBtn" onclick="switchTaskView('day')">日视图</button>
+      <button class="btn btn-o btn-xs" id="tMonthBtn" onclick="switchTaskView('month')">月视图</button>
+    </div>
+    <span style="font-size:11px;color:var(--t2)">任务由主管在外部系统分配并同步</span>
+  </div>
+  <div id="taskDayView">
+    <div class="panel"><div class="ph">今日任务 — 2026-05-28</div>
+    <div class="pb"><table>
+      <thead><tr><th>类型</th><th>内容</th><th>关联链接</th><th>截止</th><th>来源</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody id="taskDayTable"></tbody>
+    </table></div></div>
+  </div>
+  <div id="taskMonthView" style="display:none">
+    <div class="panel"><div class="ph">2026年5月</div>
+    <div class="pb" style="padding:14px">
+      <div class="cal-hdr"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+      <div class="cal" id="taskCal"></div>
+    </div></div>
+    <div class="panel"><div class="ph">本月汇总</div><div class="pb"><table>
+      <thead><tr><th>指标</th><th>数值</th></tr></thead>
+      <tbody id="taskMonthSummary"></tbody>
+    </table></div></div>
+  </div>
+</div>
+
+<!-- ====== 库存管理 ====== -->
+<div class="page" id="page-inventory">
+  <!-- Stats -->
+  <div class="scards" id="invStats"></div>
+
+  <!-- Filters -->
+  <div class="toolbar">
+    <div class="toolbar-l">
+      <select class="fc" style="width:110px" onchange="renderInventory()" id="invShipF"><option value="">全部发货状态</option></select>
+      <select class="fc" style="width:110px" onchange="renderInventory()" id="invAuthF"><option value="">全部鉴定结果</option></select>
+      <select class="fc" style="width:110px" onchange="renderInventory()" id="invShelfF"><option value="">全部货架状态</option></select>
+      <select class="fc" style="width:100px" onchange="renderInventory()" id="invQcF"><option value="">全部质检</option><option value="1">质检中</option><option value="0">未提交质检</option></select>
+    </div>
+    <div class="btn-g">
+      <button class="btn btn-p btn-xs" id="invListViewBtn" onclick="switchInvView('list')">列表视图</button>
+      <button class="btn btn-o btn-xs" id="invShelfViewBtn" onclick="switchInvView('shelf')">货架视图</button>
+    </div>
+  </div>
+
+  <!-- List view -->
+  <div id="invListView">
+    <div class="panel"><div class="ph">采买物品列表</div>
+    <div class="pb"><table>
+      <thead><tr>
+        <th>物品编号</th><th>关联链接</th><th>品牌</th><th>规格</th><th>金额</th><th>发货方式</th><th>发货状态</th><th>鉴定结果</th><th>退货状态</th><th>货架状态</th><th>操作</th>
+      </tr></thead>
+      <tbody id="invTableBody"></tbody>
+    </table></div></div>
+  </div>
+
+  <!-- Shelf view -->
+  <div id="invShelfView" style="display:none">
+    <div class="panel"><div class="ph">货架总览</div>
+    <div class="pb" style="padding:14px">
+      <div id="shelfGrid" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+    </div></div>
+    <div class="panel"><div class="ph">质检流转中 <span style="font-weight:400;font-size:11px;color:var(--t2)">物品当前在质检员处</span></div>
+    <div class="pb"><table>
+      <thead><tr><th>物品编号</th><th>品牌</th><th>规格</th><th>提交时间</th><th>已提交天数</th><th>操作</th></tr></thead>
+      <tbody id="qcTable"></tbody>
+    </table></div></div>
+  </div>
+</div>
+
+<!-- ====== 财务报销 ====== -->
+<div class="page" id="page-finance">
+  <div class="scards" id="finCards"></div>
+  <div class="panel"><div class="ph">月度采买金额变动 <span style="font-weight:400;font-size:11px;color:var(--t2)">随采买/退货实时变动</span></div>
+  <div class="pb"><table>
+    <thead><tr><th>日期</th><th>采买支出</th><th>退货回收</th><th>退货费用</th><th>净支出</th></tr></thead>
+    <tbody id="finDailyTb"></tbody>
+  </table></div></div>
+  <div class="panel"><div class="ph">报销列表 <button class="btn btn-p btn-xs" onclick="openRBModal()">+ 提交报销</button></div>
+  <div class="pb"><table>
+    <thead><tr><th>报销单号</th><th>类型</th><th>关联链接</th><th>金额</th><th>日期</th><th>状态</th></tr></thead>
+    <tbody id="rbTable"></tbody>
+  </table></div></div>
+</div>
+
+  </div>
+</div>
+
+<!-- === MODALS === -->
+
+<!-- Link Modal -->
+<div class="mo" id="linkModal"><div class="modal modal-lg">
+  <div class="mh"><span id="linkModalT">新增链接</span><button class="mclose" onclick="closeM('linkModal')">&times;</button></div>
+  <div class="mb">
+    <input type="hidden" id="linkEditId">
+    <div class="fr">
+      <div class="fg"><label>平台 *</label><select class="fc" id="lPlatform"><option>抖音</option><option>京东</option><option>拼多多</option><option>天猫</option><option>快手</option><option>淘宝</option><option>小红书</option><option>其他</option></select></div>
+      <div class="fg"><label>品牌 *</label><select class="fc" id="lBrand"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>其他</option></select></div>
+    </div>
+    <div class="fg"><label>链接URL *</label><input class="fc" id="lUrl" placeholder="https://..."></div>
+    <div class="fr">
+      <div class="fg"><label>商品名称 *</label><input class="fc" id="lProduct"></div>
+      <div class="fg"><label>规格</label><input class="fc" id="lSpec" placeholder="型号/尺寸"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>价格 (¥)</label><input class="fc" type="number" id="lPrice" step="0.01"></div>
+      <div class="fg"><label>月销售额 (¥)</label><input class="fc" type="number" id="lSales" step="0.01"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>平台活动</label><select class="fc" id="lPromo"><option>无</option><option>百亿补贴</option><option>618</option><option>双11</option><option>年货节</option><option>直播秒杀</option></select></div>
+      <div class="fg"><label>处理等级 *</label><select class="fc" id="lLevel"><option>P0-活动链接</option><option>P1-高销量</option><option>P2-中销量</option><option>P3-低销量</option></select></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>处理方式 *</label><select class="fc" id="lMethod" onchange="onMethodChange()"><option>沟通下架</option><option>采买投诉</option><option>著作权投诉</option></select></div>
+      <div class="fg"><label>处理进度 *</label><select class="fc" id="lStatus"></select></div>
+    </div>
+    <div id="purchaseFields" style="display:none;background:#faf9ff;border:1px solid #e9d5ff;border-radius:8px;padding:12px;margin-top:12px">
+      <strong style="font-size:12px;color:var(--p)">采买信息</strong>
+      <div class="fr" style="margin-top:8px">
+        <div class="fg"><label>购买人</label><input class="fc" id="lBuyer" value="张明"></div>
+        <div class="fg"><label>购买手机号</label><input class="fc" id="lPhone"></div>
+      </div>
+      <div class="fg"><label>购买金额 (¥)</label><input class="fc" type="number" id="lAmount" step="0.01"></div>
+      <div class="fr">
+        <div class="fg"><label>快递信息</label><input class="fc" id="lExpress" placeholder="快递公司+单号"></div>
+        <div class="fg"><label>到货状态</label><select class="fc" id="lArrive"><option>待发货</option><option>运输中</option><option>已到货</option></select></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label>退货状态</label><select class="fc" id="lReturn"><option>无需退</option><option>待退货</option><option>退货中</option><option>已退货</option></select></div>
+        <div class="fg"><label>退货费用 (¥)</label><input class="fc" type="number" id="lReturnFee" value="0" step="0.01"></div>
+      </div>
+      <div class="fr" style="margin-top:8px">
+        <div class="fg"><label>货架编号</label><input class="fc" id="lShelfNo" placeholder="如 A-03-12"></div>
+        <div class="fg"><label>库存状态</label><select class="fc" id="lShelf"><option>待上架</option><option>存放中</option><option>已清理</option></select></div>
+      </div>
+    </div>
+  </div>
+  <div class="mf"><button class="btn btn-o" onclick="closeM('linkModal')">取消</button><button class="btn btn-p" onclick="saveLink()">保存</button></div>
+</div></div>
+
+<!-- Item Modal -->
+<div class="mo" id="itemModal"><div class="modal modal-lg">
+  <div class="mh"><span id="itemModalT">物品详情</span><button class="mclose" onclick="closeM('itemModal')">&times;</button></div>
+  <div class="mb">
+    <input type="hidden" id="itemEditId">
+    <!-- Lifecycle bar -->
+    <div id="itemLifecycle" class="lifecycle-bar"></div>
+    <div class="fr">
+      <div class="fg"><label>品牌</label><input class="fc" id="iBrand" readonly></div>
+      <div class="fg"><label>规格</label><input class="fc" id="iSpec" readonly></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>购买平台</label><input class="fc" id="iPlatform"></div>
+      <div class="fg"><label>购买店铺</label><input class="fc" id="iShop"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>购买人</label><input class="fc" id="iBuyer"></div>
+      <div class="fg"><label>购买手机号</label><input class="fc" id="iPhone"></div>
+    </div>
+    <div class="fg"><label>购买金额 (¥)</label><input class="fc" type="number" id="iAmount" step="0.01"></div>
+
+    <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+    <strong style="font-size:12px;color:var(--p)">发货信息</strong>
+    <div class="fr" style="margin-top:8px">
+      <div class="fg"><label>发货方式</label><select class="fc" id="iShipMethod"><option>正常发货</option><option>一件代发</option><option>旗舰店囤货</option><option>双面单</option><option>转发货</option><option>不发货</option></select></div>
+      <div class="fg"><label>发货状态</label><select class="fc" id="iShipStatus" onchange="onShipStatusChange()"><option>待发货</option><option>运输中</option><option>已到货</option></select></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>快递公司</label><input class="fc" id="iExpressCo"></div>
+      <div class="fg"><label>快递单号</label><input class="fc" id="iExpressNo"></div>
+    </div>
+    <div class="fg"><label>到货时间</label><input class="fc" type="date" id="iArriveTime"></div>
+
+    <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+    <strong style="font-size:12px;color:var(--p)">鉴定信息</strong>
+    <div class="fr" style="margin-top:8px">
+      <div class="fg"><label>产品真伪</label><select class="fc" id="iAuthResult" onchange="onAuthChange()"><option>待鉴定</option><option>真货</option><option>假货</option><option>仿品</option><option>窜货</option><option>已提交质检</option></select></div>
+      <div class="fg"><label>鉴定人</label><input class="fc" id="iAuthenticator" value="张明"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>鉴定时间</label><input class="fc" type="date" id="iAuthTime"></div>
+      <div class="fg"><label>质检结论</label><input class="fc" id="iQcResult" placeholder="质检员返回结论"></div>
+    </div>
+    <div class="fg"><label>质检返回时间</label><input class="fc" type="date" id="iQcReturnTime"></div>
+
+    <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+    <strong style="font-size:12px;color:var(--p)">退货与货架</strong>
+    <div class="fr" style="margin-top:8px">
+      <div class="fg"><label>退货情况</label><select class="fc" id="iReturnStatus" onchange="onReturnChange()"><option>无需退</option><option>待退货</option><option>退货中</option><option>已退货</option></select></div>
+      <div class="fg"><label>退货快递</label><input class="fc" id="iReturnExpress"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>退货费用 (¥)</label><input class="fc" type="number" id="iReturnFee" value="0" step="0.01"></div>
+      <div class="fg"><label>货架编号</label><input class="fc" id="iShelfNo" placeholder="如 A-03-12"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>货架状态</label><select class="fc" id="iShelfStatus"><option>待上架</option><option>已上架</option><option>存放中</option><option>已清理</option></select></div>
+      <div class="fg"><label>清理原因</label><input class="fc" id="iCleanReason" placeholder="案件结案/存放过久"></div>
+    </div>
+  </div>
+  <div class="mf"><button class="btn btn-o" onclick="closeM('itemModal')">取消</button><button class="btn btn-p" onclick="saveItem()">保存</button></div>
+</div></div>
+
+<!-- Reimburse Modal -->
+<div class="mo" id="rbModal"><div class="modal">
+  <div class="mh"><span>提交报销</span><button class="mclose" onclick="closeM('rbModal')">&times;</button></div>
+  <div class="mb">
+    <div class="fg"><label>关联链接</label><select class="fc" id="rbLink"></select></div>
+    <div class="fg"><label>报销类型 *</label><select class="fc" id="rbType"><option>采买报销</option><option>退货费用报销</option></select></div>
+    <div class="fg"><label>金额 (¥) *</label><input class="fc" type="number" id="rbAmount" step="0.01"></div>
+    <div class="fg"><label>凭证说明</label><textarea class="fc" id="rbNote" rows="2" placeholder="已上传购买截图/支付截图/退货截图"></textarea></div>
+  </div>
+  <div class="mf"><button class="btn btn-o" onclick="closeM('rbModal')">取消</button><button class="btn btn-p" onclick="saveRB()">提交</button></div>
+</div></div>
+
+<script>
+/* ===== Data ===== */
+const KEY='link_sys';const today='2026-05-28';
+
+function def(){
+  return {
+    links:[
+      {id:1,no:'LK-20260528-001',platform:'拼多多',brand:'A',url:'https://pinduoduo.com/xxx001',product:'A品牌经典款',spec:'500ml',price:89,sales:250000,promo:'百亿补贴',level:'P0',method:'沟通下架',status:'沟通中',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-28'},
+      {id:2,no:'LK-20260527-002',platform:'抖音',brand:'B',url:'https://douyin.com/xxx002',product:'B品牌爆款',spec:'礼盒装',price:299,sales:180000,promo:'直播秒杀',level:'P0',method:'沟通下架',status:'沟通失败',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-27'},
+      {id:3,no:'LK-20260526-003',platform:'京东',brand:'A',url:'https://jd.com/xxx003',product:'A品牌Pro版',spec:'1TB',price:2599,sales:120000,promo:'无',level:'P1',method:'采买投诉',status:'投诉中',buyer:'张明',phone:'138****1234',amount:2599,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-26'},
+      {id:4,no:'LK-20260525-004',platform:'快手',brand:'C',url:'https://kuaishou.com/xxx004',product:'C品牌日用',spec:'套装',price:59,sales:95000,promo:'无',level:'P2',method:'沟通下架',status:'沟通成功',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-25'},
+      {id:5,no:'LK-20260524-005',platform:'拼多多',brand:'D',url:'https://pinduoduo.com/xxx005',product:'D品牌配件',spec:'标准款',price:199,sales:88000,promo:'618',level:'P0',method:'采买投诉',status:'初审通过',buyer:'张明',phone:'138****5678',amount:398,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-24'},
+      {id:6,no:'LK-20260522-006',platform:'天猫',brand:'B',url:'https://tmall.com/xxx006',product:'B品牌新款',spec:'限定版',price:599,sales:72000,promo:'无',level:'P2',method:'采买投诉',status:'投诉成功',buyer:'张明',phone:'139****9012',amount:599,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-22'},
+      {id:7,no:'LK-20260520-007',platform:'淘宝',brand:'E',url:'https://taobao.com/xxx007',product:'E品牌工具',spec:'大号',price:129,sales:55000,promo:'无',level:'P2',method:'沟通下架',status:'沟通失败',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-20'},
+      {id:8,no:'LK-20260518-008',platform:'京东',brand:'A',url:'https://jd.com/xxx008',product:'A品牌基础款',spec:'256GB',price:1299,sales:42000,promo:'双11',level:'P0',method:'著作权投诉',status:'著作权投诉中',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-18'},
+      {id:9,no:'LK-20260515-009',platform:'抖音',brand:'F',url:'https://douyin.com/xxx009',product:'F品牌潮品',spec:'M码',price:399,sales:35000,promo:'无',level:'P3',method:'采买投诉',status:'待采买',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-15'},
+      {id:10,no:'LK-20260510-010',platform:'拼多多',brand:'C',url:'https://pinduoduo.com/xxx010',product:'C品牌清洁',spec:'家庭装',price:79,sales:28000,promo:'无',level:'P3',method:'沟通下架',status:'待处理',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-10'},
+      {id:11,no:'LK-20260505-011',platform:'小红书',brand:'B',url:'https://xiaohongshu.com/xxx011',product:'B品牌美妆',spec:'30ml',price:159,sales:15000,promo:'无',level:'P3',method:'著作权投诉',status:'著作权投诉成功',buyer:'',phone:'',amount:0,express:'',arrive:'',rstatus:'无需退',rFee:0,shelfNo:'',shelf:'',createdAt:'2026-05-05'},
+      {id:12,no:'LK-20260420-012',platform:'京东',brand:'D',url:'https://jd.com/xxx012',product:'D品牌旧款',spec:'淘汰型号',price:499,sales:8000,promo:'无',level:'P3',method:'采买投诉',status:'投诉失败',buyer:'张明',phone:'135****3456',amount:499,express:'',arrive:'',rstatus:'已退货',rFee:12,shelfNo:'',shelf:'已清理',createdAt:'2026-04-20'},
+    ],
+    items:[
+      {id:1,no:'WI-20260526-001',linkId:3,brand:'A',spec:'1TB',price:2599,platform:'京东',shop:'A品牌旗舰店',buyer:'张明',phone:'138****1234',amount:2599,shipMethod:'正常发货',expressCo:'顺丰',expressNo:'SF123456',shipStatus:'已到货',arriveTime:'2026-05-28',authResult:'假货',authenticator:'张明',authTime:'2026-05-28',qcSubmitted:false,qcResult:'',qcReturnTime:'',returnStatus:'无需退',returnExpress:'',returnFee:0,shelfNo:'A-01-03',shelfStatus:'存放中',cleanReason:'',createdAt:'2026-05-26'},
+      {id:2,no:'WI-20260524-002',linkId:5,brand:'D',spec:'标准款',price:199,platform:'拼多多',shop:'D品牌折扣店',buyer:'张明',phone:'138****5678',amount:398,shipMethod:'双面单',expressCo:'中通',expressNo:'ZT987654',shipStatus:'已到货',arriveTime:'2026-05-26',authResult:'仿品',authenticator:'张明',authTime:'2026-05-27',qcSubmitted:false,qcResult:'',qcReturnTime:'',returnStatus:'无需退',returnExpress:'',returnFee:0,shelfNo:'B-01-02',shelfStatus:'存放中',cleanReason:'',createdAt:'2026-05-24'},
+      {id:3,no:'WI-20260522-003',linkId:6,brand:'B',spec:'限定版',price:599,platform:'天猫',shop:'B品牌专卖店',buyer:'张明',phone:'139****9012',amount:599,shipMethod:'旗舰店囤货',expressCo:'韵达',expressNo:'YD555666',shipStatus:'已到货',arriveTime:'2026-05-25',authResult:'窜货',authenticator:'张明',authTime:'2026-05-26',qcSubmitted:false,qcResult:'',qcReturnTime:'',returnStatus:'无需退',returnExpress:'',returnFee:0,shelfNo:'A-02-05',shelfStatus:'存放中',cleanReason:'',createdAt:'2026-05-22'},
+      {id:4,no:'WI-20260515-004',linkId:9,brand:'F',spec:'M码',price:399,platform:'抖音',shop:'F品牌直播间',buyer:'',phone:'',amount:0,shipMethod:'正常发货',expressCo:'',expressNo:'',shipStatus:'待发货',arriveTime:'',authResult:'待鉴定',authenticator:'',authTime:'',qcSubmitted:false,qcResult:'',qcReturnTime:'',returnStatus:'无需退',returnExpress:'',returnFee:0,shelfNo:'',shelfStatus:'待上架',cleanReason:'',createdAt:'2026-05-15'},
+      {id:5,no:'WI-20260420-005',linkId:12,brand:'D',spec:'淘汰型号',price:499,platform:'京东',shop:'D品牌尾货店',buyer:'张明',phone:'135****3456',amount:499,shipMethod:'一件代发',expressCo:'圆通',expressNo:'YT111222',shipStatus:'已到货',arriveTime:'2026-04-22',authResult:'真货',authenticator:'张明',authTime:'2026-04-23',qcSubmitted:false,qcResult:'',qcReturnTime:'',returnStatus:'已退货',returnExpress:'SF999888',returnFee:12,shelfNo:'',shelfStatus:'已清理',cleanReason:'案件结案',createdAt:'2026-04-20'},
+      {id:6,no:'WI-20260520-006',linkId:3,brand:'A',spec:'1TB',price:2599,platform:'京东',shop:'A品牌专营店',buyer:'张明',phone:'138****1234',amount:2599,shipMethod:'正常发货',expressCo:'京东物流',expressNo:'JD777333',shipStatus:'运输中',arriveTime:'',authResult:'待鉴定',authenticator:'',authTime:'',qcSubmitted:false,qcResult:'',qcReturnTime:'',returnStatus:'无需退',returnExpress:'',returnFee:0,shelfNo:'',shelfStatus:'待上架',cleanReason:'',createdAt:'2026-05-20'},
+      {id:7,no:'WI-20260510-007',linkId:5,brand:'D',spec:'标准款',price:199,platform:'拼多多',shop:'D品牌折扣店',buyer:'张明',phone:'138****5678',amount:199,shipMethod:'转发货',expressCo:'邮政',expressNo:'EMS112233',shipStatus:'已到货',arriveTime:'2026-05-13',authResult:'假货',authenticator:'张明',authTime:'2026-05-14',qcSubmitted:true,qcResult:'',qcReturnTime:'',returnStatus:'无需退',returnExpress:'',returnFee:0,shelfNo:'',shelfStatus:'待上架',cleanReason:'',createdAt:'2026-05-10'},
+    ],
+    tasks:[
+      {id:1,type:'沟通任务',content:'拼多多A品牌链接沟通下架跟进（百亿补贴）',linkId:1,deadline:'2026-05-29',source:'主管-王总',status:'待处理',date:today},
+      {id:2,type:'投诉任务',content:'京东A品牌Pro版链接平台投诉进度跟踪',linkId:3,deadline:'2026-05-30',source:'系统自动',status:'待处理',date:today},
+      {id:3,type:'采买任务',content:'抖音F品牌链接沟通失败，尽快下单采买',linkId:9,deadline:'2026-05-28',source:'主管-王总',status:'待处理',date:today},
+      {id:4,type:'清理任务',content:'京东D品牌旧款证据存放已超30天请清理',linkId:12,deadline:'2026-05-25',source:'系统自动',status:'已完成',date:'2026-05-25'},
+      {id:5,type:'报销任务',content:'5月采买报销汇总提交',linkId:0,deadline:'2026-05-31',source:'财务-赵姐',status:'待处理',date:'2026-05-28'},
+      {id:6,type:'质检任务',content:'D品牌配件质检结果已返回请查看',linkId:5,deadline:'2026-05-28',source:'质检-李工',status:'待处理',date:today},
+    ],
+    rbs:[
+      {id:1,no:'RB-20260501',type:'采买报销',linkId:3,amount:2599,note:'京东A品牌Pro版购买截图',date:'2026-05-26',status:'已提交'},
+      {id:2,no:'RB-20260502',type:'采买报销',linkId:6,amount:599,note:'天猫B品牌限定版支付截图',date:'2026-05-23',status:'已打款'},
+      {id:3,no:'RB-20260503',type:'退货费用报销',linkId:12,amount:12,note:'京东D品牌退货快递费',date:'2026-05-01',status:'已打款'},
+    ],
+    nextId:{links:13,tasks:7,rbs:4,items:8},budget:200000
+  };
+}
+
+const STATUS_BY_METHOD={
+  '沟通下架':['待处理','沟通中','沟通成功','沟通失败'],
+  '采买投诉':['待采买','采买中','已到货','投诉中','初审通过','投诉成功','投诉失败'],
+  '著作权投诉':['著作权投诉中','著作权投诉成功','著作权投诉失败']
+};
+const ALL_STATUS=[...new Set(Object.values(STATUS_BY_METHOD).flat())];
+const ACTIVE_STATUS=['待处理','沟通失败','待采买'];
+
+let D=def();
+(function(){
+  const r=localStorage.getItem(KEY);if(r)D=JSON.parse(r);
+})();
+function sv(){localStorage.setItem(KEY,JSON.stringify(D));}
+
+const $=id=>document.getElementById(id);
+const fm=n=>(n||0).toLocaleString('zh-CN');
+const fmy=n=>'¥'+(n||0).toLocaleString('zh-CN',{minimumFractionDigits:2});
+const tg=(t,c)=>'<span class="tag t-'+c+'">'+t+'</span>';
+const levelCls=l=>l==='P0'?'t-red':l==='P1'?'t-yellow':l==='P2'?'t-blue':'t-gray';
+const statusCls=s=>{
+  if(/成功/.test(s)||/通过/.test(s))return't-green';
+  if(/失败/.test(s)||/驳回/.test(s))return't-red';
+  if(/中/.test(s))return't-blue';
+  return't-gray';
+};
+function sortLinks(ls){
+  const order={P0:0,P1:1,P2:2,P3:3};
+  return ls.sort((a,b)=>(order[a.level]||9)-(order[b.level]||9)||(b.sales||0)-(a.sales||0));
+}
+
+/* Nav */
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click',function(){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    this.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    $('page-'+this.dataset.page).classList.add('active');
+    $('pageTitle').textContent=this.textContent.replace(/\s*\S*$/,'');
+    refresh(this.dataset.page);
+  });
+});
+function refresh(p){
+  if(p==='links')renderLinks();
+  if(p==='board')renderBoard();
+  if(p==='tasks')taskView==='day'?renderTaskDay():renderTaskMonth();
+  if(p==='inventory')renderInventory();
+  if(p==='finance')renderFinance();
+}
+
+/* ===== Links ===== */
+function renderLinks(){
+  const sf=$('linkStatusF');sf.innerHTML='<option value="">全部状态</option>'+ALL_STATUS.map(s=>'<option>'+s+'</option>').join('');
+  const search=($('linkSearch')?.value||'').toLowerCase();
+  const pf=$('linkPlatformF')?.value||'',bf=$('linkBrandF')?.value||'';
+  const stf=$('linkStatusF')?.value||'',lf=$('linkLevelF')?.value||'';
+  let ls=D.links;
+  if(search)ls=ls.filter(l=>l.product.toLowerCase().includes(search)||l.brand.toLowerCase().includes(search)||l.url.toLowerCase().includes(search));
+  if(pf)ls=ls.filter(l=>l.platform===pf);
+  if(bf)ls=ls.filter(l=>l.brand===bf);
+  if(stf)ls=ls.filter(l=>l.status===stf);
+  if(lf)ls=ls.filter(l=>l.level===lf);
+  ls=sortLinks(ls);
+  const tb=$('linkTableBody');
+  if(!ls.length){tb.innerHTML='<tr class="empty"><td colspan="11">暂无数据</td></tr>';return;}
+  tb.innerHTML=ls.map(l=>'<tr class="'+(l.level==='P0'?'p0-highlight':'')+'">'+
+    '<td><strong>'+l.no+'</strong></td>'+
+    '<td>'+l.platform+'</td><td>'+l.brand+'</td>'+
+    '<td style="max-width:120px;overflow:hidden;text-overflow:ellipsis" title="'+l.product+'">'+l.product+'</td>'+
+    '<td>'+fmy(l.price)+'</td><td>'+fmy(l.sales)+'</td>'+
+    '<td>'+tg(l.promo,l.promo==='无'?'gray':'red')+'</td>'+
+    '<td>'+tg(l.level,levelCls(l).split('-')[1])+'</td>'+
+    '<td>'+tg(l.method,l.method==='沟通下架'?'blue':l.method==='采买投诉'?'purple':'yellow')+'</td>'+
+    '<td>'+tg(l.status,statusCls(l.status).split('-')[1])+'</td>'+
+    '<td><div class="btn-g">'+
+      '<button class="btn btn-o btn-xs" onclick="openLinkModal('+l.id+')">编辑</button>'+
+      statusActions(l)+
+      '<button class="btn btn-d btn-xs" onclick="deleteLink('+l.id+')">删除</button>'+
+    '</div></td>'+
+  '</tr>').join('');
+}
+
+function statusActions(l){
+  let btns='';
+  if(l.status==='待处理')btns+='<button class="btn btn-s btn-xs" onclick="updateLinkStatus('+l.id+',\'沟通中\')">开始沟通</button>';
+  if(l.status==='沟通中')btns+='<button class="btn btn-s btn-xs" onclick="updateLinkStatus('+l.id+',\'沟通成功\')">沟通成功</button><button class="btn btn-d btn-xs" onclick="updateLinkStatus('+l.id+',\'沟通失败\')">沟通失败</button>';
+  if(l.status==='沟通失败')btns+='<button class="btn btn-p btn-xs" onclick="upgradeLink('+l.id+')">升级处理</button>';
+  if(l.status==='待采买')btns+='<button class="btn btn-s btn-xs" onclick="updateLinkStatus('+l.id+',\'采买中\')">开始采买</button>';
+  if(l.status==='采买中')btns+='<button class="btn btn-s btn-xs" onclick="updateLinkStatus('+l.id+',\'已到货\')">确认到货</button>';
+  if(l.status==='已到货')btns+='<button class="btn btn-p btn-xs" onclick="updateLinkStatus('+l.id+',\'投诉中\')">发起投诉</button>';
+  if(l.status==='投诉中')btns+='<button class="btn btn-s btn-xs" onclick="updateLinkStatus('+l.id+',\'初审通过\')">初审通过</button><button class="btn btn-d btn-xs" onclick="updateLinkStatus('+l.id+',\'投诉失败\')">投诉失败</button>';
+  if(l.status==='初审通过')btns+='<button class="btn btn-s btn-xs" onclick="updateLinkStatus('+l.id+',\'投诉成功\')">投诉成功</button>';
+  if(l.status==='著作权投诉中')btns+='<button class="btn btn-s btn-xs" onclick="updateLinkStatus('+l.id+',\'著作权投诉成功\')">投诉成功</button><button class="btn btn-d btn-xs" onclick="updateLinkStatus('+l.id+',\'著作权投诉失败\')">投诉失败</button>';
+  return btns;
+}
+
+function updateLinkStatus(id,s){const l=D.links.find(x=>x.id===id);if(l){l.status=s;sv();renderLinks();updateBadges();}}
+
+function upgradeLink(id){
+  const method=confirm('选择"确定"=采买投诉，"取消"=著作权投诉')?'采买投诉':'著作权投诉';
+  const st=method==='采买投诉'?'待采买':'著作权投诉中';
+  const l=D.links.find(x=>x.id===id);if(l){l.method=method;l.status=st;sv();renderLinks();updateBadges();}
+}
+
+function openLinkModal(id){
+  ['lUrl','lProduct','lSpec','lPrice','lSales','lBuyer','lPhone','lAmount','lExpress','lShelfNo'].forEach(k=>$(k).value='');
+  $('lPlatform').value='拼多多';$('lBrand').value='A';$('lPromo').value='无';$('lLevel').value='P0-活动链接';
+  $('lMethod').value='沟通下架';$('lArrive').value='待发货';$('lReturn').value='无需退';$('lShelf').value='待上架';$('lReturnFee').value='0';
+  $('linkEditId').value='';$('linkModalT').textContent='新增链接';
+  $('purchaseFields').style.display='none';
+  onMethodChange();
+  if(id){
+    const l=D.links.find(x=>x.id===id);if(!l)return;
+    $('linkEditId').value=l.id;$('linkModalT').textContent='编辑链接';
+    $('lPlatform').value=l.platform;$('lBrand').value=l.brand;$('lUrl').value=l.url;
+    $('lProduct').value=l.product;$('lSpec').value=l.spec;$('lPrice').value=l.price;$('lSales').value=l.sales;
+    $('lPromo').value=l.promo;$('lLevel').value=l.level;$('lMethod').value=l.method;
+    $('lBuyer').value=l.buyer;$('lPhone').value=l.phone;$('lAmount').value=l.amount;$('lExpress').value=l.express;
+    $('lArrive').value=l.arrive||'待发货';$('lReturn').value=l.rstatus;$('lReturnFee').value=l.rFee;
+    $('lShelfNo').value=l.shelfNo;$('lShelf').value=l.shelf||'待上架';
+    onMethodChange();
+    setTimeout(()=>{$('lStatus').value=l.status;},50);
+  }
+  showM('linkModal');
+}
+
+function onMethodChange(){
+  const m=$('lMethod').value;
+  $('purchaseFields').style.display=m==='采买投诉'?'':'none';
+  const ss=STATUS_BY_METHOD[m]||[];
+  $('lStatus').innerHTML=ss.map(s=>'<option>'+s+'</option>').join('');
+}
+
+function saveLink(){
+  const url=$('lUrl').value.trim();if(!url){alert('请输入链接URL');return;}
+  const eid=$('linkEditId').value;
+  const l={
+    platform:$('lPlatform').value,brand:$('lBrand').value,url,product:$('lProduct').value.trim(),
+    spec:$('lSpec').value.trim(),price:parseFloat($('lPrice').value)||0,sales:parseFloat($('lSales').value)||0,
+    promo:$('lPromo').value,level:$('lLevel').value,method:$('lMethod').value,status:$('lStatus').value,
+    buyer:$('lBuyer').value.trim(),phone:$('lPhone').value.trim(),amount:parseFloat($('lAmount').value)||0,
+    express:$('lExpress').value.trim(),arrive:$('lArrive').value,
+    rstatus:$('lReturn').value,rFee:parseFloat($('lReturnFee').value)||0,
+    shelfNo:$('lShelfNo').value.trim(),shelf:$('lShelf').value
+  };
+  if(eid){
+    const idx=D.links.findIndex(x=>x.id===parseInt(eid));
+    if(idx>=0)D.links[idx]={...D.links[idx],...l};
+  }else{
+    const no='LK-'+today.replace(/-/g,'')+'-'+String(D.nextId.links).padStart(3,'0');
+    D.links.push({id:D.nextId.links++,no,createdAt:today,...l});
+  }
+  sv();closeM('linkModal');renderLinks();updateBadges();
+}
+function deleteLink(id){if(confirm('确认删除？')){D.links=D.links.filter(x=>x.id!==id);sv();renderLinks();updateBadges();}}
+
+/* ===== Board ===== */
+function renderBoard(){
+  const ls=D.links;
+  const unprocessed=sortLinks(ls.filter(l=>ACTIVE_STATUS.includes(l.status)));
+  $('boardBadge').textContent=unprocessed.length||'0';
+
+  const resolved=ls.filter(l=>/成功/.test(l.status)).length;
+  const inProg=ls.filter(l=>/中/.test(l.status)&&!/失败/.test(l.status)).length;
+  const failed=ls.filter(l=>/失败/.test(l.status)).length;
+  $('boardStats').innerHTML=
+    '<div class="scard" style="border-left:3px solid var(--d)"><div class="info"><h3>'+unprocessed.length+'</h3><p>未处理/需跟进</p></div><div class="ib" style="background:var(--dl);color:var(--d)">⚠</div></div>'+
+    '<div class="scard" style="border-left:3px solid var(--p)"><div class="info"><h3>'+inProg+'</h3><p>处理中</p></div><div class="ib" style="background:var(--pl);color:var(--p)">🔄</div></div>'+
+    '<div class="scard" style="border-left:3px solid var(--s)"><div class="info"><h3>'+resolved+'</h3><p>已解决</p></div><div class="ib" style="background:var(--sl);color:var(--s)">✅</div></div>'+
+    '<div class="scard" style="border-left:3px solid var(--w)"><div class="info"><h3>'+failed+'</h3><p>失败需换策略</p></div><div class="ib" style="background:var(--wl);color:var(--w)">🔁</div></div>';
+
+  const up=$('boardUnprocessed');
+  if(!unprocessed.length){up.innerHTML='<tr class="empty"><td colspan="7">暂无未处理链接 🎉</td></tr>';}
+  else up.innerHTML=unprocessed.map(l=>'<tr class="'+(l.level==='P0'?'p0-highlight':'')+'">'+
+    '<td><strong>'+l.no+'</strong></td><td>'+l.platform+'</td><td>'+l.brand+'</td>'+
+    '<td>'+tg(l.level,levelCls(l).split('-')[1])+'</td>'+
+    '<td>'+tg(l.promo,l.promo==='无'?'gray':'red')+'</td>'+
+    '<td>'+tg(l.status,statusCls(l.status).split('-')[1])+'</td>'+
+    '<td><div class="btn-g">'+statusActions(l)+'</div></td>'+
+  '</tr>').join('');
+
+  const dist={};ls.forEach(l=>{dist[l.status]=(dist[l.status]||0)+1;});
+  $('boardStatusDist').innerHTML=ALL_STATUS.filter(s=>dist[s]).map(s=>
+    '<tr><td>'+tg(s,statusCls(s).split('-')[1])+'</td><td>'+dist[s]+'</td><td>'+
+    (dist[s]/ls.length*100).toFixed(1)+'%</td></tr>').join('');
+
+  const mdist={};ls.forEach(l=>{if(!mdist[l.method])mdist[l.method]={total:0,success:0};mdist[l.method].total++;if(/成功/.test(l.status))mdist[l.method].success++;});
+  $('boardMethodDist').innerHTML=Object.entries(mdist).map(([m,d])=>
+    '<tr><td>'+tg(m,m==='沟通下架'?'blue':m==='采买投诉'?'purple':'yellow')+'</td><td>'+d.total+'</td><td>'+(d.total?(d.success/d.total*100).toFixed(1):0)+'%</td></tr>').join('');
+}
+
+/* ===== Tasks ===== */
+let taskView='day';
+function switchTaskView(v){
+  taskView=v;$('tDayBtn').className='btn btn-xs '+(v==='day'?'btn-p':'btn-o');
+  $('tMonthBtn').className='btn btn-xs '+(v==='month'?'btn-p':'btn-o');
+  $('taskDayView').style.display=v==='day'?'':'none';
+  $('taskMonthView').style.display=v==='month'?'':'none';
+  if(v==='day')renderTaskDay();else renderTaskMonth();
+}
+
+function renderTaskDay(){
+  const ts=D.tasks.filter(t=>t.date===today);
+  const tb=$('taskDayTable');
+  if(!ts.length){tb.innerHTML='<tr class="empty"><td colspan="7">今日暂无任务</td></tr>';return;}
+  tb.innerHTML=ts.map(t=>{
+    const link=t.linkId?D.links.find(l=>l.id===t.linkId):null;
+    return'<tr><td>'+tg(t.type,t.type.includes('沟通')?'blue':t.type.includes('投诉')?'purple':t.type.includes('采买')?'yellow':t.type.includes('清理')?'red':t.type.includes('质检')?'purple':'gray')+'</td>'+
+    '<td><strong>'+t.content+'</strong></td><td>'+(link?link.no:'-')+'</td><td>'+t.deadline+'</td><td>'+t.source+'</td>'+
+    '<td>'+tg(t.status,t.status==='已完成'?'green':t.status==='处理中'?'blue':'yellow')+'</td>'+
+    '<td><div class="btn-g">'+
+      (t.status==='待处理'?'<button class="btn btn-s btn-xs" onclick="updTask('+t.id+',\'已完成\')">完成</button><button class="btn btn-o btn-xs" onclick="updTask('+t.id+',\'暂缓\')">暂缓</button>':'')+
+      (t.status==='暂缓'?'<button class="btn btn-s btn-xs" onclick="updTask('+t.id+',\'待处理\')">恢复</button>':'')+
+    '</div></td></tr>';
+  }).join('');
+}
+
+function renderTaskMonth(){
+  const cal=$('taskCal');cal.innerHTML='';
+  const y=2026,m=5,fd=new Date(y,m-1,1).getDay(),dim=new Date(y,m,0).getDate();
+  for(let i=0;i<fd;i++)cal.innerHTML+='<div class="cal-day other"><div></div></div>';
+  for(let d=1;d<=dim;d++){
+    const ds='2026-05-'+String(d).padStart(2,'0'),cnt=D.tasks.filter(t=>t.date===ds).length;
+    const done=D.tasks.filter(t=>t.date===ds&&t.status==='已完成').length;
+    cal.innerHTML+='<div class="cal-day'+(ds===today?' today':'')+'"><div class="dn">'+d+'</div>'+(cnt?'<div class="tc">'+done+'/'+cnt+'</div>':'')+'</div>';
+  }
+  const mt=D.tasks.filter(t=>t.date.startsWith('2026-05'));
+  $('taskMonthSummary').innerHTML=
+    '<tr><td>本月任务总数</td><td>'+mt.length+'</td></tr>'+
+    '<tr><td>已完成</td><td style="color:var(--s)">'+mt.filter(t=>t.status==='已完成').length+'</td></tr>'+
+    '<tr><td>待处理</td><td style="color:var(--w)">'+mt.filter(t=>t.status==='待处理').length+'</td></tr>'+
+    '<tr><td>暂缓</td><td style="color:var(--t2)">'+mt.filter(t=>t.status==='暂缓').length+'</td></tr>';
+}
+
+function updTask(id,s){const t=D.tasks.find(t=>t.id===id);if(t){t.status=s;sv();if(taskView==='day')renderTaskDay();else renderTaskMonth();updateBadges();}}
+
+/* ===== Inventory ===== */
+let invView='list';
+const SHIP_STATUS=['待发货','运输中','已到货'];
+const AUTH_RESULTS=['待鉴定','真货','假货','仿品','窜货','已提交质检'];
+const SHELF_STATUS=['待上架','已上架','存放中','已清理'];
+const SHIP_METHODS=['正常发货','一件代发','旗舰店囤货','双面单','转发货','不发货'];
+
+function switchInvView(v){
+  invView=v;$('invListViewBtn').className='btn btn-xs '+(v==='list'?'btn-p':'btn-o');
+  $('invShelfViewBtn').className='btn btn-xs '+(v==='shelf'?'btn-p':'btn-o');
+  $('invListView').style.display=v==='list'?'':'none';
+  $('invShelfView').style.display=v==='shelf'?'':'none';
+  if(v==='list')renderInvList();else renderInvShelf();
+}
+
+function renderInventory(){
+  // Populate filters
+  ['invShipF','invAuthF','invShelfF'].forEach(fid=>{const el=$(fid),v=el.value;});
+  $('invShipF').innerHTML='<option value="">全部发货状态</option>'+SHIP_STATUS.map(s=>'<option>'+s+'</option>').join('');
+  $('invAuthF').innerHTML='<option value="">全部鉴定结果</option>'+AUTH_RESULTS.map(s=>'<option>'+s+'</option>').join('');
+  $('invShelfF').innerHTML='<option value="">全部货架状态</option>'+SHELF_STATUS.map(s=>'<option>'+s+'</option>').join('');
+
+  // Stats
+  const items=D.items;
+  const inTransit=items.filter(i=>i.shipStatus==='运输中').length;
+  const needAuth=items.filter(i=>i.shipStatus==='已到货'&&i.authResult==='待鉴定').length;
+  const qcOut=items.filter(i=>i.authResult==='已提交质检'&&!i.qcReturnTime).length;
+  const shelfCnt=items.filter(i=>i.shelfStatus==='存放中').length;
+  $('invStats').innerHTML=
+    '<div class="scard" style="border-left:3px solid var(--p)"><div class="info"><h3>'+items.length+'</h3><p>采买物品总数</p></div><div class="ib" style="background:var(--pl);color:var(--p)">📦</div></div>'+
+    '<div class="scard" style="border-left:3px solid var(--w)"><div class="info"><h3>'+inTransit+'</h3><p>运输中</p></div><div class="ib" style="background:var(--wl);color:var(--w)">🚚</div></div>'+
+    '<div class="scard" style="border-left:3px solid var(--s)"><div class="info"><h3>'+shelfCnt+'</h3><p>存放中（证据留存）</p></div><div class="ib" style="background:var(--sl);color:var(--s)">🗄</div></div>'+
+    '<div class="scard" style="border-left:3px solid var(--d)"><div class="info"><h3>'+qcOut+'</h3><p>质检中（物品已外借）</p></div><div class="ib" style="background:var(--dl);color:var(--d)">🔬</div></div>';
+
+  if(invView==='list')renderInvList();else renderInvShelf();
+  updateBadges();
+}
+
+function renderInvList(){
+  const sf=$('invShipF')?.value||'',af=$('invAuthF')?.value||'';
+  const shf=$('invShelfF')?.value||'',qf=$('invQcF')?.value||'';
+  let items=D.items;
+  if(sf)items=items.filter(i=>i.shipStatus===sf);
+  if(af)items=items.filter(i=>i.authResult===af);
+  if(shf)items=items.filter(i=>i.shelfStatus===shf);
+  if(qf==='1')items=items.filter(i=>i.authResult==='已提交质检'&&!i.qcReturnTime);
+  if(qf==='0')items=items.filter(i=>!i.qcSubmitted||i.qcReturnTime);
+
+  const tb=$('invTableBody');
+  if(!items.length){tb.innerHTML='<tr class="empty"><td colspan="11">暂无物品记录</td></tr>';return;}
+  tb.innerHTML=items.map(i=>{
+    const link=D.links.find(l=>l.id===i.linkId);
+    const shipCls=i.shipStatus==='已到货'?'green':i.shipStatus==='运输中'?'blue':'yellow';
+    const authCls=i.authResult==='假货'||i.authResult==='仿品'?'red':i.authResult==='窜货'?'purple':i.authResult==='真货'?'green':i.authResult==='已提交质检'?'purple':'gray';
+    const shelfCls=i.shelfStatus==='存放中'?'green':i.shelfStatus==='已上架'?'blue':i.shelfStatus==='已清理'?'gray':'yellow';
+    return'<tr>'+
+      '<td><strong>'+i.no+'</strong></td>'+
+      '<td>'+(link?link.no:'-')+'</td>'+
+      '<td>'+i.brand+'</td><td>'+i.spec+'</td><td>'+fmy(i.amount)+'</td>'+
+      '<td>'+tg(i.shipMethod,i.shipMethod==='不发货'?'red':'blue')+'</td>'+
+      '<td>'+tg(i.shipStatus,shipCls)+'</td>'+
+      '<td>'+tg(i.authResult,authCls)+'</td>'+
+      '<td>'+tg(i.returnStatus,i.returnStatus==='已退货'?'green':i.returnStatus==='退货中'?'blue':i.returnStatus==='无需退'?'gray':'yellow')+'</td>'+
+      '<td>'+tg(i.shelfStatus,shelfCls)+'</td>'+
+      '<td><div class="btn-g">'+
+        '<button class="btn btn-o btn-xs" onclick="openItemModal('+i.id+')">详情</button>'+
+        itemQuickActions(i)+
+      '</div></td>'+
+    '</tr>';
+  }).join('');
+}
+
+function itemQuickActions(i){
+  let btns='';
+  if(i.shipStatus==='待发货')btns+='<button class="btn btn-s btn-xs" onclick="quickShip('+i.id+')">发货</button>';
+  if(i.shipStatus==='运输中')btns+='<button class="btn btn-s btn-xs" onclick="quickArrive('+i.id+')">到货</button>';
+  if(i.shipStatus==='已到货'&&i.authResult==='待鉴定')btns+='<button class="btn btn-p btn-xs" onclick="openItemModal('+i.id+')">鉴定</button>';
+  if(i.authResult==='已提交质检'&&!i.qcReturnTime)btns+='<button class="btn btn-p btn-xs" onclick="quickQcReturn('+i.id+')">质检返回</button>';
+  if((i.authResult==='假货'||i.authResult==='仿品'||i.authResult==='窜货')&&i.shelfStatus==='待上架')btns+='<button class="btn btn-s btn-xs" onclick="quickShelf('+i.id+')">上架</button>';
+  if(i.shelfStatus==='已上架')btns+='<button class="btn btn-s btn-xs" onclick="quickStore('+i.id+')">确认存放</button>';
+  if(i.shelfStatus==='存放中')btns+='<button class="btn btn-d btn-xs" onclick="quickClean('+i.id+')">清理</button>';
+  if(i.authResult==='真货'&&i.returnStatus==='待退货')btns+='<button class="btn btn-o btn-xs" onclick="quickReturn('+i.id+')">退货</button>';
+  return btns;
+}
+
+function quickShip(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  i.shipStatus='运输中';sv();renderInventory();
+}
+function quickArrive(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  i.shipStatus='已到货';i.arriveTime=today;sv();renderInventory();
+}
+function quickQcReturn(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  const result=prompt('请输入质检员返回的鉴定结论（真货/假货/仿品/窜货）:','假货');
+  if(!result)return;
+  i.qcResult=result;i.qcReturnTime=today;i.authResult=result;i.qcSubmitted=false;
+  if(result==='真货'){i.returnStatus='待退货';i.shelfStatus='待上架';}
+  else{i.shelfStatus='待上架';i.returnStatus='无需退';}
+  sv();renderInventory();
+}
+function quickShelf(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  const sno=prompt('请输入货架编号（如 A-03-12）:','A-'+String(Math.floor(Math.random()*9+1)).padStart(2,'0')+'-'+String(Math.floor(Math.random()*20+1)).padStart(2,'0'));
+  if(!sno)return;
+  i.shelfNo=sno;i.shelfStatus='已上架';sv();renderInventory();
+}
+function quickStore(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  i.shelfStatus='存放中';sv();renderInventory();
+}
+function quickClean(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  const reason=prompt('请输入清理原因（案件结案/存放过久/其他）:','案件结案');
+  if(!reason)return;
+  i.shelfStatus='已清理';i.cleanReason=reason;i.cleanTime=today;sv();renderInventory();
+}
+function quickReturn(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  i.returnStatus='退货中';sv();renderInventory();
+}
+
+/* Item Modal */
+const LC_STEPS=[
+  {key:'shipStatus',done:['已到货'],cur:['待发货','运输中'],label:'发货'},
+  {key:'shipStatus',done:['已到货'],cur:[],label:'到货'},
+  {key:'authResult',done:['真货','假货','仿品','窜货'],cur:['待鉴定','已提交质检'],label:'鉴定'},
+  {key:'shelfStatus',done:['已上架','存放中','已清理'],cur:['待上架'],label:'上架'},
+  {key:'shelfStatus',done:['已清理'],cur:['存放中'],label:'清理'}
+];
+
+function getItemStage(i){
+  if(i.shelfStatus==='已清理')return 5;
+  if(i.shelfStatus==='存放中'||i.shelfStatus==='已上架')return 4;
+  if(i.shelfStatus==='待上架'&&(i.authResult==='假货'||i.authResult==='仿品'||i.authResult==='窜货'))return 4;
+  if(i.returnStatus==='已退货'||i.returnStatus==='退货中')return 5;
+  if(i.authResult==='真货'&&(i.returnStatus==='待退货'||i.returnStatus==='退货中'))return 3;
+  if(i.authResult==='已提交质检'&&!i.qcReturnTime)return 3;
+  if(i.authResult!=='待鉴定'&&i.authResult!=='已提交质检')return 3;
+  if(i.shipStatus==='已到货')return 3;
+  if(i.shipStatus==='运输中')return 2;
+  return 1;
+}
+
+function renderLifecycle(i){
+  const stages=[
+    {n:'录入采买',done:true},
+    {n:'追踪发货',done:i.shipStatus==='运输中'||i.shipStatus==='已到货'},
+    {n:'到货登记',done:i.shipStatus==='已到货'},
+    {n:'初步鉴定',done:!!(i.authResult&&i.authResult!=='待鉴定'&&i.authResult!=='已提交质检'||(i.authResult==='已提交质检'&&i.qcReturnTime))},
+    {n:'质检',done:!!(i.authResult==='已提交质检'&&i.qcReturnTime),qc:!!(i.authResult==='已提交质检'&&!i.qcReturnTime)},
+    {n:'上架/退货',done:!!(i.shelfStatus==='已上架'||i.shelfStatus==='存放中'||i.shelfStatus==='已清理'||i.returnStatus==='已退货')},
+    {n:'结案清理',done:i.shelfStatus==='已清理'||i.returnStatus==='已退货'}
+  ];
+  const curIdx=stages.findIndex(s=>!s.done);
+  return stages.map((s,idx)=>{
+    if(s.qc)return'<span class="lifecycle-step cur" style="background:#8b5cf6">🔬 质检中（物品在外）</span>';
+    let cls='';
+    if(idx===curIdx)cls=' cur';
+    else if(s.done)cls=' done';
+    return (idx>0?'<span class="lifecycle-arrow">→</span>':'')+'<span class="lifecycle-step'+cls+'">'+(idx+1)+'. '+s.n+'</span>';
+  }).join('');
+}
+
+function openItemModal(id){
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  $('itemEditId').value=i.id;$('itemModalT').textContent='物品详情 — '+i.no;
+  $('iBrand').value=i.brand;$('iSpec').value=i.spec;
+  $('iPlatform').value=i.platform;$('iShop').value=i.shop;
+  $('iBuyer').value=i.buyer;$('iPhone').value=i.phone;$('iAmount').value=i.amount;
+  $('iShipMethod').value=i.shipMethod;$('iShipStatus').value=i.shipStatus;
+  $('iExpressCo').value=i.expressCo;$('iExpressNo').value=i.expressNo;$('iArriveTime').value=i.arriveTime;
+  $('iAuthResult').value=i.authResult;$('iAuthenticator').value=i.authenticator;$('iAuthTime').value=i.authTime;
+  $('iQcResult').value=i.qcResult;$('iQcReturnTime').value=i.qcReturnTime;
+  $('iReturnStatus').value=i.returnStatus;$('iReturnExpress').value=i.returnExpress;$('iReturnFee').value=i.returnFee;
+  $('iShelfNo').value=i.shelfNo;$('iShelfStatus').value=i.shelfStatus;$('iCleanReason').value=i.cleanReason;
+  $('itemLifecycle').innerHTML=renderLifecycle(i);
+  showM('itemModal');
+}
+
+function onShipStatusChange(){
+  const v=$('iShipStatus').value;
+  if(v==='已到货'&&!$('iArriveTime').value)$('iArriveTime').value=today;
+}
+function onAuthChange(){
+  const v=$('iAuthResult').value;
+  if(v==='已提交质检'){$('iAuthTime').value=today;}
+  if(v==='真货'&&$('iReturnStatus').value==='无需退')$('iReturnStatus').value='待退货';
+}
+function onReturnChange(){
+  const v=$('iReturnStatus').value;
+  if(v==='无需退'&&$('iAuthResult').value==='真货')$('iAuthResult').value='待鉴定';
+}
+
+function saveItem(){
+  const id=parseInt($('itemEditId').value);
+  const i=D.items.find(x=>x.id===id);if(!i)return;
+  Object.assign(i,{
+    platform:$('iPlatform').value.trim(),shop:$('iShop').value.trim(),
+    buyer:$('iBuyer').value.trim(),phone:$('iPhone').value.trim(),
+    amount:parseFloat($('iAmount').value)||0,
+    shipMethod:$('iShipMethod').value,shipStatus:$('iShipStatus').value,
+    expressCo:$('iExpressCo').value.trim(),expressNo:$('iExpressNo').value.trim(),
+    arriveTime:$('iArriveTime').value,
+    authResult:$('iAuthResult').value,authenticator:$('iAuthenticator').value.trim(),
+    authTime:$('iAuthTime').value,qcResult:$('iQcResult').value.trim(),
+    qcReturnTime:$('iQcReturnTime').value,
+    returnStatus:$('iReturnStatus').value,returnExpress:$('iReturnExpress').value.trim(),
+    returnFee:parseFloat($('iReturnFee').value)||0,
+    shelfNo:$('iShelfNo').value.trim(),shelfStatus:$('iShelfStatus').value,
+    cleanReason:$('iCleanReason').value.trim()
+  });
+  // Auto-update qcSubmitted flag
+  i.qcSubmitted=(i.authResult==='已提交质检'&&!i.qcReturnTime);
+  sv();closeM('itemModal');renderInventory();
+}
+
+/* Shelf view */
+function renderInvShelf(){
+  // Group by shelf
+  const shelves={};
+  D.items.filter(i=>i.shelfNo&&i.shelfStatus!=='已清理').forEach(i=>{
+    if(!shelves[i.shelfNo])shelves[i.shelfNo]=[];
+    shelves[i.shelfNo].push(i);
+  });
+  const grid=$('shelfGrid');
+  if(!Object.keys(shelves).length){grid.innerHTML='<div style="color:var(--t2);padding:10px">暂无已上架物品</div>';}
+  else grid.innerHTML=Object.entries(shelves).map(([sn,items])=>'<div class="shelf-card">'+
+    '<div class="sh-name">'+sn+'</div>'+
+    '<div class="sh-items">'+items.map(i=>i.brand+' '+i.spec+' <span class="tag t-'+(i.authResult==='假货'?'red':i.authResult==='仿品'?'red':i.authResult==='窜货'?'purple':'blue')+'">'+i.authResult+'</span>').join('<br>')+'</div>'+
+    '<div class="sh-status">共 '+items.length+' 件 · '+items[0].shelfStatus+'</div>'+
+  '</div>').join('');
+
+  // QC circulation
+  const qcItems=D.items.filter(i=>i.authResult==='已提交质检'&&!i.qcReturnTime);
+  const qt=$('qcTable');
+  if(!qcItems.length){qt.innerHTML='<tr class="empty"><td colspan="6">暂无质检流转中的物品</td></tr>';return;}
+  qt.innerHTML=qcItems.map(i=>{
+    const days=Math.floor((new Date(today)-new Date(i.authTime||today))/(86400000));
+    return'<tr><td><strong>'+i.no+'</strong></td><td>'+i.brand+'</td><td>'+i.spec+'</td><td>'+(i.authTime||'-')+'</td><td>'+days+'天</td>'+
+    '<td><button class="btn btn-p btn-xs" onclick="quickQcReturn('+i.id+')">质检返回</button></td></tr>';
+  }).join('');
+}
+
+/* ===== Finance ===== */
+function renderFinance(){
+  const ls=D.links;
+  // Use items for more accurate spend tracking
+  const items=D.items;
+  const maySpend=items.reduce((s,i)=>s+(i.amount||0),0);
+  const mayRecover=items.filter(i=>i.returnStatus==='已退货').reduce((s,i)=>s+(i.amount||0),0);
+  const mayFee=items.filter(i=>i.returnStatus==='已退货').reduce((s,i)=>s+(i.returnFee||0),0);
+  $('finCards').innerHTML=
+    '<div class="scard"><div class="info"><h3>'+fmy(D.budget-maySpend+mayRecover)+'</h3><p>经费余额</p></div><div class="ib" style="background:var(--pl);color:var(--p)">🏦</div></div>'+
+    '<div class="scard"><div class="info"><h3>'+fmy(maySpend)+'</h3><p>累计采买支出</p></div><div class="ib" style="background:var(--dl);color:var(--d)">💸</div></div>'+
+    '<div class="scard"><div class="info"><h3>'+fmy(mayRecover)+'</h3><p>退货回收</p></div><div class="ib" style="background:var(--sl);color:var(--s)">↩</div></div>'+
+    '<div class="scard"><div class="info"><h3>'+fmy(maySpend-mayRecover+mayFee)+'</h3><p>净支出</p></div><div class="ib" style="background:var(--wl);color:var(--w)">📊</div></div>';
+
+  const map={};
+  items.filter(i=>i.amount>0).forEach(i=>{const d=i.createdAt;if(!map[d])map[d]={s:0,r:0,f:0};map[d].s+=i.amount;});
+  items.filter(i=>i.returnStatus==='已退货').forEach(i=>{if(i.createdAt){if(!map[i.createdAt])map[i.createdAt]={s:0,r:0,f:0};map[i.createdAt].r+=i.amount||0;map[i.createdAt].f+=i.returnFee||0;}});
+  const days=Object.keys(map).sort();
+  $('finDailyTb').innerHTML=days.length?days.map(d=>'<tr><td>'+d+'</td><td>'+fmy(map[d].s)+'</td><td>'+fmy(map[d].r)+'</td><td>'+fmy(map[d].f)+'</td><td>'+fmy(map[d].s-map[d].r+map[d].f)+'</td></tr>').join(''):'<tr class="empty"><td colspan="5">暂无数据</td></tr>';
+
+  const rb=$('rbTable');
+  if(!D.rbs.length){rb.innerHTML='<tr class="empty"><td colspan="6">暂无报销记录</td></tr>';return;}
+  rb.innerHTML=D.rbs.map(r=>{
+    const link=r.linkId?D.links.find(l=>l.id===r.linkId):null;
+    return'<tr><td><strong>'+r.no+'</strong></td><td>'+r.type+'</td><td>'+(link?link.no:'-')+'</td><td>'+fmy(r.amount)+'</td><td>'+r.date+'</td><td>'+tg(r.status,r.status==='已打款'?'green':r.status==='已提交'?'blue':'yellow')+'</td></tr>';
+  }).join('');
+}
+
+function openRBModal(){
+  $('rbType').value='采买报销';$('rbAmount').value='';$('rbNote').value='';
+  $('rbLink').innerHTML='<option value="">--选择链接--</option>'+D.links.map(l=>'<option value="'+l.id+'">'+l.no+' '+l.product+'</option>').join('');
+  showM('rbModal');
+}
+function saveRB(){
+  const a=parseFloat($('rbAmount').value)||0;if(!a){alert('请输入金额');return;}
+  D.rbs.push({id:D.nextId.rbs++,no:'RB-'+today.replace(/-/g,'')+String(D.rbs.length+1).padStart(2,'0'),type:$('rbType').value,linkId:parseInt($('rbLink').value)||0,amount:a,note:$('rbNote').value.trim(),date:today,status:'已提交'});
+  sv();closeM('rbModal');renderFinance();
+}
+
+/* Badges */
+function updateBadges(){
+  $('taskBadge').textContent=D.tasks.filter(t=>t.status==='待处理').length||'0';
+  const unprocessed=D.links.filter(l=>ACTIVE_STATUS.includes(l.status)).length;
+  $('boardBadge').textContent=unprocessed||'0';
+  // Inventory badge: items needing attention (pending auth, QC not returned, pending shelf)
+  const itemsNeedAttn=D.items.filter(i=>
+    (i.shipStatus==='已到货'&&i.authResult==='待鉴定')||
+    (i.authResult==='已提交质检'&&!i.qcReturnTime)||
+    ((i.authResult==='假货'||i.authResult==='仿品'||i.authResult==='窜货')&&i.shelfStatus==='待上架')||
+    (i.authResult==='真货'&&i.returnStatus==='待退货')
+  ).length;
+  $('invBadge').textContent=itemsNeedAttn||'0';
+}
+updateBadges();
+
+/* Modals */
+function showM(id){$(id).classList.add('show');}
+function closeM(id){$(id).classList.remove('show');}
+document.querySelectorAll('.mo').forEach(o=>o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('show');}));
+
+/* Init */
+renderLinks();renderBoard();renderTaskDay();renderInventory();renderFinance();updateBadges();
+</script>
+</body>
+</html>
